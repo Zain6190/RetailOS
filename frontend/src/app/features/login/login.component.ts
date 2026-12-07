@@ -42,7 +42,7 @@ export class LoginComponent {
 
   onSubmit() {
     if (!this.email || !this.password) {
-      this.errorMessage = 'Please enter both email and password.';
+      this.errorMessage = 'Please enter both username and password.';
       return;
     }
 
@@ -66,7 +66,8 @@ export class LoginComponent {
       },
       error: (err) => {
         this.loading = false;
-        this.errorMessage = err.error?.detail || 'Incorrect email or password.';
+
+        this.errorMessage = err.error?.detail || 'Incorrect username or password.';
       }
     });
   }
