@@ -2,17 +2,22 @@ from pydantic import BaseModel, EmailStr, Field
 from typing import List, Optional, Any
 from datetime import datetime
 
+
 # Token & Auth Schemas
 class Token(BaseModel):
     access_token: str
     token_type: str
 
+
 class TokenData(BaseModel):
     email: Optional[str] = None
 
+
 class UserLogin(BaseModel):
     email: EmailStr
+    email: str
     password: str
+
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -20,36 +25,47 @@ class UserCreate(BaseModel):
     full_name: str
     role_id: int
 
+
 class RoleOut(BaseModel):
     id: int
     name: str
     description: Optional[str] = None
+
     class Config:
         from_attributes = True
+
 
 class UserOut(BaseModel):
     id: int
     email: EmailStr
+    email: str
+    ad_username: Optional[str] = None
     full_name: str
     is_active: bool
     role_id: int
     role: Optional[RoleOut] = None
     date_created: datetime
+
     class Config:
         from_attributes = True
+
 
 # Category Schemas
 class CategoryBase(BaseModel):
     name: str
     description: Optional[str] = None
 
+
 class CategoryCreate(CategoryBase):
     pass
 
+
 class CategoryOut(CategoryBase):
     id: int
+
     class Config:
         from_attributes = True
+
 
 # Product Schemas
 class ProductBase(BaseModel):
@@ -62,8 +78,10 @@ class ProductBase(BaseModel):
     cost: float
     image_url: Optional[str] = None
 
+
 class ProductCreate(ProductBase):
     pass
+
 
 class ProductUpdate(BaseModel):
     name: Optional[str] = None
@@ -75,12 +93,15 @@ class ProductUpdate(BaseModel):
     cost: Optional[float] = None
     image_url: Optional[str] = None
 
+
 class ProductOut(ProductBase):
     id: int
     date_created: datetime
     category: Optional[CategoryOut] = None
+
     class Config:
         from_attributes = True
+
 
 # Inventory Schemas
 class InventoryBase(BaseModel):
@@ -89,22 +110,27 @@ class InventoryBase(BaseModel):
     location: Optional[str] = None
     reorder_level: int = 10
 
+
 class InventoryUpdate(BaseModel):
     quantity: Optional[int] = None
     location: Optional[str] = None
     reorder_level: Optional[int] = None
     status: Optional[str] = None
 
+
 class InventoryOut(InventoryBase):
     id: int
     status: str
     last_updated: datetime
     product: Optional[ProductOut] = None
+
     class Config:
         from_attributes = True
 
+
 class ShelfDetectionRequest(BaseModel):
     image_data: str  # Base64 string of the uploaded shelf snapshot
+
 
 class DetectedItem(BaseModel):
     product_id: int
@@ -113,10 +139,12 @@ class DetectedItem(BaseModel):
     detected_count: int
     bbox: List[float]  # [x1, y1, x2, y2] relative bounding box coords
 
+
 class ShelfDetectionResponse(BaseModel):
     detected_items: List[DetectedItem]
     annotated_image: str  # Base64 string of shelf image with bounding boxes overlayed
     message: str
+
 
 # Customer Schemas
 class CustomerBase(BaseModel):
@@ -126,14 +154,18 @@ class CustomerBase(BaseModel):
     address: Optional[str] = None
     loyalty_points: int = 0
 
+
 class CustomerCreate(CustomerBase):
     pass
+
 
 class CustomerOut(CustomerBase):
     id: int
     date_created: datetime
+
     class Config:
         from_attributes = True
+
 
 # Supplier Schemas
 class SupplierBase(BaseModel):
@@ -144,14 +176,18 @@ class SupplierBase(BaseModel):
     address: Optional[str] = None
     rating: float = 5.0
 
+
 class SupplierCreate(SupplierBase):
     pass
+
 
 class SupplierOut(SupplierBase):
     id: int
     date_created: datetime
+
     class Config:
         from_attributes = True
+
 
 # Purchase Order Schemas
 class PurchaseOrderItemBase(BaseModel):
@@ -159,18 +195,23 @@ class PurchaseOrderItemBase(BaseModel):
     quantity: int
     unit_cost: float
 
+
 class PurchaseOrderItemCreate(PurchaseOrderItemBase):
     pass
+
 
 class PurchaseOrderItemOut(PurchaseOrderItemBase):
     id: int
     product: Optional[ProductOut] = None
+
     class Config:
         from_attributes = True
+
 
 class PurchaseOrderCreate(BaseModel):
     supplier_id: int
     items: List[PurchaseOrderItemCreate]
+
 
 class PurchaseOrderOut(BaseModel):
     id: int
@@ -181,8 +222,10 @@ class PurchaseOrderOut(BaseModel):
     delivery_date: Optional[datetime] = None
     supplier: Optional[SupplierOut] = None
     items: List[PurchaseOrderItemOut] = []
+
     class Config:
         from_attributes = True
+
 
 # Sale Schemas
 class SaleItemBase(BaseModel):
@@ -190,14 +233,18 @@ class SaleItemBase(BaseModel):
     quantity: int
     unit_price: float
 
+
 class SaleItemCreate(SaleItemBase):
     pass
+
 
 class SaleItemOut(SaleItemBase):
     id: int
     product: Optional[ProductOut] = None
+
     class Config:
         from_attributes = True
+
 
 class SaleCreate(BaseModel):
     customer_id: Optional[int] = None
@@ -206,6 +253,7 @@ class SaleCreate(BaseModel):
     tax: float = 0.0
     discount: float = 0.0
     payment_method: str = "Card"
+
 
 class SaleOut(BaseModel):
     id: int
@@ -218,8 +266,10 @@ class SaleOut(BaseModel):
     date_created: datetime
     customer: Optional[CustomerOut] = None
     items: List[SaleItemOut] = []
+
     class Config:
         from_attributes = True
+
 
 # Order Schemas
 class OrderOut(BaseModel):
@@ -231,13 +281,16 @@ class OrderOut(BaseModel):
     date_created: datetime
     date_updated: datetime
     sale: Optional[SaleOut] = None
+
     class Config:
         from_attributes = True
+
 
 class OrderUpdate(BaseModel):
     status: Optional[str] = None
     shipping_address: Optional[str] = None
     tracking_number: Optional[str] = None
+
 
 # Forecast Schemas
 class ForecastBase(BaseModel):
@@ -246,12 +299,15 @@ class ForecastBase(BaseModel):
     forecasted_quantity: float
     confidence_interval: float = 0.95
 
+
 class ForecastOut(ForecastBase):
     id: int
     date_created: datetime
     product: Optional[ProductOut] = None
+
     class Config:
         from_attributes = True
+
 
 # Pricing History Schemas
 class PricingHistoryOut(BaseModel):
@@ -262,8 +318,10 @@ class PricingHistoryOut(BaseModel):
     change_reason: Optional[str] = None
     date_changed: datetime
     product: Optional[ProductOut] = None
+
     class Config:
         from_attributes = True
+
 
 # Notification Schemas
 class NotificationBase(BaseModel):
@@ -272,21 +330,26 @@ class NotificationBase(BaseModel):
     message: str
     type: str = "Info"
 
+
 class NotificationCreate(NotificationBase):
     pass
+
 
 class NotificationOut(NotificationBase):
     id: int
     is_read: bool
     date_created: datetime
+
     class Config:
         from_attributes = True
+
 
 # Report Schemas
 class ReportCreate(BaseModel):
     title: str
     type: str  # Sales, Inventory, Financial
     format: str  # PDF, Excel, CSV
+
 
 class ReportOut(BaseModel):
     id: int
@@ -296,18 +359,22 @@ class ReportOut(BaseModel):
     file_url: str
     created_by: Optional[int] = None
     date_created: datetime
+
     class Config:
         from_attributes = True
+
 
 # AI Assistant & recommendation Schemas
 class ChatRequest(BaseModel):
     message: str
     session_id: str
 
+
 class ChatResponse(BaseModel):
     message: str
     session_id: str
     date_created: datetime
+
 
 class RecommendationResponse(BaseModel):
     recommended_products: List[ProductOut]
@@ -321,8 +388,10 @@ class TaskCreate(BaseModel):
     assigned_to_id: int
     due_date: Optional[datetime] = None
 
+
 class TaskStatusUpdate(BaseModel):
     status: str
+
 
 class TaskOut(BaseModel):
     id: int
@@ -332,8 +401,10 @@ class TaskOut(BaseModel):
     assigned_to_id: int
     date_created: datetime
     due_date: Optional[datetime] = None
+
     class Config:
         from_attributes = True
+
 
 # Staff Overview Schema
 class StaffOverviewOut(BaseModel):
@@ -351,5 +422,6 @@ class StaffOverviewOut(BaseModel):
     completed_tasks_count: int
     tasks: List[TaskOut] = []
     last_activity: Optional[datetime] = None
+
     class Config:
         from_attributes = True

@@ -14,7 +14,7 @@ export class WebsocketService {
 
   private connect(): void {
     try {
-      this.socket = new WebSocket('ws://localhost:8000/ws');
+      this.socket = new WebSocket(`ws://${window.location.hostname}:8000/ws`);
 
       this.socket.onmessage = (event) => {
         try {

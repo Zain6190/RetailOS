@@ -10,6 +10,41 @@ from backend.app.core.security import verify_password, get_password_hash, create
 from backend.app.models.models import User, Role, Employee, Sale, Task
 from backend.app.schemas.schemas import Token, UserCreate, UserOut, UserLogin, RoleOut, StaffOverviewOut
 from backend.app.api.deps import get_current_user, get_current_admin
+from backend.app.core.ad_auth import ad_check_password
+from sqlalchemy import or_
+
+AD_MARKER = "!AD"
+
+
+def authenticate(db: Session, login: str, password: str):
+    """Return the app user if credentials are valid, else None.
+    The user row must already exist (created by Fischer Identity). Users whose
+    hashed_password is '!AD' are checked against Active Directory; the seeded
+    local accounts keep using bcrypt."""
+    login = (login or "").strip()
+    if "\\" in login:                      # allow FICSHER\\user
+        login = login.split("\\")[-1]
+    user = db.query(User).filter(
+        or_(User.ad_username.ilike(login), User.email.ilike(login))
+    ).first()
+    if not user:
+        return None
+    if user.hashed_password == AD_MARKER:
+        if not settings.AD_AUTH_ENABLED:
+            return None
+        if not ad_check_password(user.ad_username or login, password):
+            return None
+    elif not verify_password(password, user.hashed_password):
+        return None
+    # Identity inserts only the users row; make sure the employee profile exists
+    if user.employee is None:
+        role_name = user.role.name if user.role else "Employee"
+        db.add(Employee(user_id=user.id,
+                        department="Management" if role_name == "Administrator" else "Retail Store",
+                        position="Manager" if role_name == "Administrator" else "Store Associate",
+                        salary=3000.0))
+        db.commit()
+    return user
 
 router = APIRouter()
 
@@ -18,12 +53,11 @@ def login_for_access_token(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
 ):
-    # Retrieve user
-    user = db.query(User).filter(User.email == form_data.username).first()
-    if not user or not verify_password(form_data.password, user.hashed_password):
+    user = authenticate(db, form_data.username, form_data.password)
+    if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+            detail="Incorrect username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
     if not user.is_active:
@@ -40,11 +74,11 @@ def login_json(
     credentials: UserLogin,
     db: Session = Depends(get_db)
 ):
-    user = db.query(User).filter(User.email == credentials.email).first()
-    if not user or not verify_password(credentials.password, user.hashed_password):
+    user = authenticate(db, credentials.email, credentials.password)
+    if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+            detail="Incorrect username or password",
         )
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user account")
@@ -60,6 +94,9 @@ def register_user(
     user_in: UserCreate,
     db: Session = Depends(get_db)
 ):
+    if settings.AD_AUTH_ENABLED:
+        raise HTTPException(status_code=403,
+            detail="Self-registration is disabled. Users are created in Fischer Identity.")
     # Check email uniqueness
     user = db.query(User).filter(User.email == user_in.email).first()
     if user:
